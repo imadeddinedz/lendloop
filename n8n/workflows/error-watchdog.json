@@ -1,0 +1,117 @@
+{
+  "id": "lendloop-error-watchdog",
+  "name": "LendLoop Error Watchdog",
+  "active": false,
+  "nodes": [
+    {
+      "id": "e1000000-0000-4000-8000-000000000001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {}
+    },
+    {
+      "id": "e1000000-0000-4000-8000-000000000002",
+      "name": "Format Error Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300],
+      "notes": "Why Code: normalizes execution error metadata and redacts accidental secret tokens before dispatching alert",
+      "notesInFlow": true,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const item = $input.first()?.json ?? {};\nconst execution = item.execution ?? {};\nconst workflow = item.workflow ?? {};\nconst err = execution.error ?? {};\nconst rawMessage = String(err.message ?? 'Unknown workflow error');\nconst sanitizedMessage = rawMessage\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')\n  .replace(/\\b[0-9a-f]{32,}\\b/gi, '[REDACTED_HEX]')\n  .slice(0, 600);\n\nreturn [{\n  json: {\n    source: 'lendloop-n8n-watchdog',\n    severity: 'error',\n    timestamp: new Date().toISOString(),\n    executionId: String(execution.id ?? 'unknown'),\n    executionUrl: String(execution.url ?? ''),\n    workflowId: String(workflow.id ?? 'unknown'),\n    workflowName: String(workflow.name ?? 'unknown'),\n    lastNodeExecuted: String(execution.lastNodeExecuted ?? 'unknown'),\n    errorName: String(err.name ?? 'WorkflowError'),\n    errorMessage: sanitizedMessage,\n  }\n}];"
+      }
+    },
+    {
+      "id": "e1000000-0000-4000-8000-000000000003",
+      "name": "Post Error Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [740, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ERROR_ALERT_WEBHOOK_URL }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "e1000000-0000-4000-8000-000000000004",
+      "name": "Log Alert Fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 420],
+      "notes": "Why Code: structured stderr fallback when ERROR_ALERT_WEBHOOK_URL fails so incident context is never lost silently",
+      "notesInFlow": true,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const payload = $('Format Error Alert').first()?.json ?? {};\nconst deliveryError = $input.first()?.json?.error?.message ?? 'Alert webhook delivery failed';\nconst record = {\n  ...payload,\n  fallbackReason: String(deliveryError).slice(0, 200),\n};\nconsole.error('[LendLoop Error Watchdog Fallback]', JSON.stringify(record));\nreturn [{ json: record }];"
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Post Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Error Alert": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Log Alert Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  }
+}
