@@ -4,7 +4,7 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LendLoop — Neighborhood Tool Library",
+  title: "LendLoop - Neighborhood Tool Library",
   description:
     "Community tool lending library powered by Next.js, Clerk, Convex, and n8n automation workflows.",
 };

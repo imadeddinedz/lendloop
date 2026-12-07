@@ -92,7 +92,7 @@ export function PublicDirectoryView() {
               <strong className="font-semibold text-slate-800">
                 strictly tool name, category, and availability
               </strong>{" "}
-              — lender profiles, descriptions, and date reservations unlock once
+              - lender profiles, descriptions, and date reservations unlock once
               you sign in.
             </p>
           </div>

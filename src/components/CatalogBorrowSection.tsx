@@ -161,7 +161,7 @@ export function CatalogBorrowSection() {
                     </span>
                   ) : tool.status !== "available" ? (
                     <span className="text-xs font-medium text-amber-700">
-                      Currently borrowed — check back after return
+                      Currently borrowed - check back after return
                     </span>
                   ) : !isBorrowOpen ? (
                     <button

@@ -1,4 +1,4 @@
-# LendLoop — Community Tool Lending Platform
+# LendLoop - Community Tool Lending Platform
 
 **LendLoop** is a privacy-first neighborhood tool lending application built with **Next.js App Router**, **Clerk**, **Convex**, **TypeScript**, and self-hosted **n8n** workflows.
 
@@ -26,7 +26,7 @@ Browser (Next.js 15 App Router + Tailwind v4)
 ## Security, Privacy & Integrity Decisions
 
 1. **Zero Public Data Leakage (`sanitizePublicTool`):**
-   Unauthenticated queries execute `api.tools.listPublicCatalog`, which projects strictly `{ _id, name, category, status }` server-side — stripping owner IDs, display names, conditions, descriptions, and borrower history.
+   Unauthenticated queries execute `api.tools.listPublicCatalog`, which projects strictly `{ _id, name, category, status }` server-side, stripping owner IDs, display names, conditions, descriptions, and borrower history.
 2. **Authoritative Server-Side RBAC & Transition Guardrails:**
    All role, ownership, self-borrow prevention, inclusive date-overlap validation, and loan status transitions (`pending -> approved | declined`, `approved -> returned`) are enforced inside Convex mutations (`convex/lib/auth.ts`, `convex/lib/domain.ts`), never trusted from client state.
 3. **Bidirectional HMAC-SHA256 + 300s Replay Window:**
